@@ -1530,7 +1530,9 @@ func (r *accountRepository) SetError(ctx context.Context, id int64, errorMsg str
 				WHEN COALESCE((extra->>'scheduling_auto_resumed_at')::timestamptz, '-infinity'::timestamptz)
 					> NOW() - INTERVAL '10 minutes'
 				THEN COALESCE(extra, '{}'::jsonb) - 'scheduling_auto_disabled'
-				ELSE jsonb_set(COALESCE(extra, '{}'::jsonb), '{scheduling_auto_disabled}', 'true'::jsonb)
+				WHEN schedulable OR extra->'scheduling_auto_disabled' = 'true'::jsonb
+				THEN jsonb_set(COALESCE(extra, '{}'::jsonb), '{scheduling_auto_disabled}', 'true'::jsonb)
+				ELSE extra
 			END,
 			updated_at = NOW()
 		WHERE id = $3

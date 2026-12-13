@@ -15,7 +15,7 @@ func TestSetErrorMarksSchedulingAutoDisabled(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	mock.ExpectExec(`(?s)UPDATE accounts\s+SET status = \$1.*jsonb_set\(COALESCE\(extra, '\{\}'::jsonb\), '\{scheduling_auto_disabled\}', 'true'::jsonb\)`).
+	mock.ExpectExec(`(?s)UPDATE accounts\s+SET status = \$1.*WHEN schedulable OR extra->'scheduling_auto_disabled' = 'true'::jsonb\s+THEN jsonb_set\(COALESCE\(extra, '\{\}'::jsonb\), '\{scheduling_auto_disabled\}', 'true'::jsonb\)\s+ELSE extra`).
 		WithArgs(service.StatusError, "boom", int64(7)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec("INSERT INTO scheduler_outbox").
